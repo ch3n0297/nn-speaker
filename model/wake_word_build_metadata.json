@@ -1,0 +1,15 @@
+{
+  "keyword": "wow",
+  "positive_repeat": 20,
+  "background_random_sections": 100,
+  "batch_size": 30,
+  "epochs": 8,
+  "finetune_epochs": 2,
+  "checkpoint_path": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/checkpoint.keras",
+  "keras_model_path": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/fully_trained.keras",
+  "saved_model_dir": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/fully_trained_saved_model",
+  "tflite_path": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/converted_model.tflite",
+  "firmware_model_cc": "/home/hjc/coSpace/DLA_HW03/nn-speaker/firmware/lib/neural_network/src/model.cc",
+  "test_loss": 0.1801,
+  "test_accuracy": 0.9485
+}

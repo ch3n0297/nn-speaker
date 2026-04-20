@@ -23,6 +23,7 @@ private:
     tflite::MicroInterpreter *m_interpreter;
     TfLiteTensor *input;
     TfLiteTensor *output;
+    uint8_t *m_tensor_arena_alloc;
     uint8_t *m_tensor_arena;
 
 public:

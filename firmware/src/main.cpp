@@ -79,7 +79,7 @@ i2s_pin_config_t i2s_speaker_pins = {
 void es8388_init(void)
 {
     AudioKit kit;
-    auto cfg = kit.defaultConfig(AudioInputOutput);
+    auto cfg = kit.defaultConfig(KitInputOutput);
     cfg.sample_rate = AUDIO_HAL_16K_SAMPLES;
     cfg.i2s_active = false;
     Serial.println("set AudioKit");

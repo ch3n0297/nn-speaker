@@ -5,8 +5,9 @@ import tensorflow as tf
 from tensorflow import keras
 from tensorflow.python.ops import gen_audio_ops as audio_ops
 from datetime import datetime
+from wake_word_config import DEFAULT_TARGET_KEYWORD
 
-model =  keras.models.load_model("checkpoint.model")
+model = keras.models.load_model("checkpoint.keras")
 
 FORMAT = pyaudio.paFloat32
 RATE = 16000
@@ -58,7 +59,7 @@ def callback(input_data, frame_count, time_info, flags):
         spectrogram = np.log10(spectrogram + 1e-6)
         prediction = model.predict(np.reshape(spectrogram, (1, 99, 43, 1)))
         if prediction[0][0] > 0.9:
-            print(f"{datetime.now().time()} - Here I am, brain the size of a planet.... {prediction[0][0]}")
+            print(f"{datetime.now().time()} - Detected '{DEFAULT_TARGET_KEYWORD}' ({prediction[0][0]})")
         end = time.perf_counter()
         # print((end-start)*1000)
 

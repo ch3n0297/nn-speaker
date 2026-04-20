@@ -20,6 +20,15 @@ From there you can look at `src/state_machine/DetectWakeWordState.cpp' and `src/
 
 If you've watched the video the code should be fairly easy to follow.
 
+## Assignment-specific changes
+
+This repo is configured for the wake word `wow`.
+
+* `src/config.h` now exposes `WAKE_WORD_NAME` and `WAKE_WORD_THRESHOLD`
+* the LED turns on immediately when the wake word is confirmed
+* the LED stays on for the full record/upload/intent flow
+* the LED is forced off in `RecogniseCommandState::exitState()` so it does not get stuck on after failure paths
+
 ## Config options
 
 To set things up for yourself, edit the `config.h` file and fill in your WiFi details.

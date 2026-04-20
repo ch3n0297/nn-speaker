@@ -2,7 +2,7 @@
 #include "IndicatorLight.h"
 #include "driver/uart.h"
 
-void uart2_send(char * buf)
+void uart2_send(const char *buf)
 {
   while (*buf) {
     Serial2.write(*buf);

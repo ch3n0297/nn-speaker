@@ -91,9 +91,6 @@ bool RecogniseCommandState::run()
         m_start_time = current_time;
         if (m_elapsed_time > 3000)
         {
-            // indicate that we are now trying to understand the command
-            m_indicator_light->setState(PULSING);
-
             // all done, move to next state
             Serial.println("3 seconds has elapsed - finishing recognition request");
             // final new line to finish off the request
@@ -111,8 +108,6 @@ bool RecogniseCommandState::run()
                 // nothing to do
                 break;
             }
-            // indicate that we are done
-            m_indicator_light->setState(OFF);
             return true;
         }
     }
@@ -122,6 +117,8 @@ bool RecogniseCommandState::run()
 
 void RecogniseCommandState::exitState()
 {
+    // Always leave recognition with the LED off, even on early failure paths.
+    m_indicator_light->setState(OFF);
     // clean up the speech recognizer client as it takes up a lot of RAM
     delete m_speech_recogniser;
     m_speech_recogniser = NULL;

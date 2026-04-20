@@ -2,6 +2,15 @@
 
 This folder contains the Jupyter notebooks for creating the training data, training the model, and exporting the model to TensorFlow Lite.
 
+For this assignment repo, the wake word has been changed to `wow`.
+
+There are now two scripted entrypoints:
+
+* `build_wake_word_assets.py`
+  Compatibility entrypoint. Running it now forwards to the streaming version.
+* `build_wake_word_assets_streaming.py`
+  Recommended low-memory pipeline. It builds manifest files first, then trains from streamed batches instead of materializing every spectrogram in RAM.
+
 ## Setup
 
 You will need python3 installed - follow the instructions for your platform to get this set up and then create a virtual environment.
@@ -17,6 +26,46 @@ pip install -r requirements.txt
 ```
 . ./venv/bin/activate
 jupyter notebook .
+```
+
+## Scripted rebuild
+
+Recommended low-memory rebuild:
+
+```
+. ./venv/bin/activate
+python build_wake_word_assets_streaming.py --keyword wow
+```
+
+Outputs:
+
+* `training_manifest.jsonl`
+* `validation_manifest.jsonl`
+* `test_manifest.jsonl`
+* `manifest_summary.json`
+* `checkpoint.keras`
+* `fully_trained.keras`
+* `fully_trained_saved_model/`
+* `converted_model.tflite`
+* `../firmware/lib/neural_network/src/model.cc`
+
+Two-stage usage if you want resumability:
+
+```
+python build_wake_word_assets_streaming.py --keyword wow --prepare-only
+python build_wake_word_assets_streaming.py --keyword wow --train-only
+```
+
+GPU usage:
+
+* by default TensorFlow will use any visible GPU on the host
+* the streaming script enables GPU memory growth so it does not grab all VRAM up front
+* use `--force-cpu` only when you explicitly want CPU execution
+
+For faster local iteration you can temporarily lower the workload:
+
+```
+python build_wake_word_assets_streaming.py --keyword wow --positive-repeat 20 --epochs 10 --finetune-epochs 2 --background-random-sections 200 --max-files-per-word 250
 ```
 
 # The notebooks

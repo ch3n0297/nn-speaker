@@ -157,4 +157,13 @@ speech_data
 # models
 *.model
 *.tflite
+*.keras
+*_manifest.jsonl
+manifest_summary.json
 logs
+
+# local build outputs
+.platformio/
+firmware/.pio/
+model/fully_trained_saved_model/
+model/speech_commands_v0.02.tar.gz

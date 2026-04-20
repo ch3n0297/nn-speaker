@@ -7,18 +7,28 @@
 #include "tensorflow/lite/version.h"
 
 // approximate working size of our model
-const int kArenaSize = 25000;
+const int kArenaSize = 80000;
 
 NeuralNetwork::NeuralNetwork()
 {
     m_error_reporter = new tflite::MicroErrorReporter();
+    m_model = nullptr;
+    m_interpreter = nullptr;
+    m_resolver = nullptr;
+    input = nullptr;
+    output = nullptr;
+    m_tensor_arena = nullptr;
+    m_tensor_arena_alloc = nullptr;
 
-    m_tensor_arena = (uint8_t *)malloc(kArenaSize);
-    if (!m_tensor_arena)
+    m_tensor_arena_alloc = (uint8_t *)malloc(kArenaSize + 16);
+    if (!m_tensor_arena_alloc)
     {
         TF_LITE_REPORT_ERROR(m_error_reporter, "Could not allocate arena");
         return;
     }
+    uintptr_t arena_address = reinterpret_cast<uintptr_t>(m_tensor_arena_alloc);
+    arena_address = (arena_address + 15) & ~static_cast<uintptr_t>(15);
+    m_tensor_arena = reinterpret_cast<uint8_t *>(arena_address);
     TF_LITE_REPORT_ERROR(m_error_reporter, "Loading model");
 
     m_model = tflite::GetModel(converted_model_tflite);
@@ -64,17 +74,25 @@ NeuralNetwork::~NeuralNetwork()
 {
     delete m_interpreter;
     delete m_resolver;
-    free(m_tensor_arena);
+    free(m_tensor_arena_alloc);
     delete m_error_reporter;
 }
 
 float *NeuralNetwork::getInputBuffer()
 {
+    if (!input)
+    {
+        return nullptr;
+    }
     return input->data.f;
 }
 
 float NeuralNetwork::predict()
 {
+    if (!m_interpreter || !output)
+    {
+        return 0.0f;
+    }
     m_interpreter->Invoke();
     return output->data.f[0];
 }

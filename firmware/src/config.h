@@ -24,3 +24,7 @@
 
 // command recognition settings
 #define COMMAND_RECOGNITION_ACCESS_KEY "P5QMUSMFV6IRRSTABXFQ7UIXPFRMC4L5"
+
+// wake word settings
+#define WAKE_WORD_NAME "wow"
+#define WAKE_WORD_THRESHOLD 0.80f
