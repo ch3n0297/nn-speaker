@@ -1,0 +1,43 @@
+{
+  "keyword": "wow",
+  "positive_repeat": 70,
+  "background_random_sections": 1000,
+  "batch_size": 64,
+  "epochs": 15,
+  "finetune_epochs": 2,
+  "learning_rate": 0.001,
+  "dropout": 0.25,
+  "conv_filters": 8,
+  "dense_units": 64,
+  "decision_threshold": 0.95,
+  "early_stopping_patience": 3,
+  "reduce_lr_patience": 2,
+  "reduce_lr_factor": 0.5,
+  "min_delta": 0.001,
+  "checkpoint_path": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/run_wow_aligned/checkpoint.keras",
+  "keras_model_path": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/run_wow_aligned/fully_trained.keras",
+  "saved_model_dir": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/run_wow_aligned/fully_trained_saved_model",
+  "tflite_path": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/run_wow_aligned/converted_model.tflite",
+  "firmware_model_cc": "/home/hjc/coSpace/DLA_HW03/nn-speaker/firmware/lib/neural_network/src/model.cc",
+  "history_path": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/run_wow_aligned/training_history.json",
+  "manifest_paths": {
+    "train": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/run_wow_aligned/train_manifest.jsonl",
+    "validate": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/run_wow_aligned/validate_manifest.jsonl",
+    "test": "/home/hjc/coSpace/DLA_HW03/nn-speaker/model/run_wow_aligned/test_manifest.jsonl"
+  },
+  "test_loss": 0.14764314889907837,
+  "test_accuracy": 0.9590654373168945,
+  "visible_gpus": [
+    "/physical_device:GPU:0"
+  ],
+  "firmware_threshold_metrics": {
+    "threshold": 0.95,
+    "accuracy": 0.923436359211487,
+    "precision": 0.9980017128175849,
+    "recall": 0.8710963455149502,
+    "tp": 10488,
+    "tn": 8484,
+    "fp": 21,
+    "fn": 1552
+  }
+}

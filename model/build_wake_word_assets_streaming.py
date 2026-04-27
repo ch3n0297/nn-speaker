@@ -91,6 +91,60 @@ BACKGROUND_LABEL = WORDS.index("_background")
 SPECTROGRAM_SHAPE = (99, 43, 1)
 DEFAULT_REPRESENTATIVE_SAMPLES = 256
 
+FIRMWARE_AUDIO_LENGTH = 16000
+FIRMWARE_WINDOW_SIZE = 320
+FIRMWARE_STEP_SIZE = 160
+FIRMWARE_POOLING_SIZE = 6
+FIRMWARE_FFT_SIZE = 512
+FIRMWARE_ENERGY_SIZE = 257
+FIRMWARE_POOLED_SIZE = 43
+FIRMWARE_NUM_FRAMES = 99
+FIRMWARE_EPSILON = 1e-6
+
+
+def _firmware_hann_window(n=FIRMWARE_WINDOW_SIZE):
+    i = np.arange(n, dtype=np.float32)
+    return (0.5 - 0.5 * np.cos(2.0 * np.pi * (i + 0.5) / n)).astype(np.float32)
+
+
+_FIRMWARE_WINDOW = _firmware_hann_window()
+
+
+def _firmware_normalize_audio(audio_int16):
+    audio = np.asarray(audio_int16, dtype=np.float32)
+    mean = audio.mean()
+    shifted = audio - mean
+    abs_max = np.max(np.abs(shifted))
+    if abs_max > 0.0:
+        return (shifted / abs_max).astype(np.float32)
+    return shifted.astype(np.float32)
+
+
+def _firmware_pool_and_log(energy):
+    pooled = np.zeros(FIRMWARE_POOLED_SIZE, dtype=np.float32)
+    for out_idx, start in enumerate(range(0, FIRMWARE_ENERGY_SIZE, FIRMWARE_POOLING_SIZE)):
+        end = min(start + FIRMWARE_POOLING_SIZE, FIRMWARE_ENERGY_SIZE)
+        pooled[out_idx] = energy[start:end].sum() / FIRMWARE_POOLING_SIZE
+    return np.log10(pooled + FIRMWARE_EPSILON).astype(np.float32)
+
+
+def firmware_get_spectrogram(audio_int16):
+    audio = _firmware_normalize_audio(audio_int16)
+    assert audio.shape[0] == FIRMWARE_AUDIO_LENGTH
+
+    spec = np.zeros((FIRMWARE_NUM_FRAMES, FIRMWARE_POOLED_SIZE), dtype=np.float32)
+    for frame_idx, start in enumerate(range(0,
+                                            FIRMWARE_AUDIO_LENGTH - FIRMWARE_WINDOW_SIZE + 1,
+                                            FIRMWARE_STEP_SIZE)):
+        window = audio[start:start + FIRMWARE_WINDOW_SIZE] * _FIRMWARE_WINDOW
+        padded = np.zeros(FIRMWARE_FFT_SIZE, dtype=np.float32)
+        padded[:FIRMWARE_WINDOW_SIZE] = window
+        fft = np.fft.rfft(padded)
+        energy = (fft.real * fft.real + fft.imag * fft.imag).astype(np.float32)
+        spec[frame_idx] = _firmware_pool_and_log(energy)
+
+    return spec[..., np.newaxis]
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Low-memory wake-word builder with optional GPU training")
@@ -218,25 +272,10 @@ def is_valid_file(file_path: Path):
 
 
 def get_spectrogram(audio):
-    if audio.ndim == 1:
-        audio = np.reshape(audio, (EXPECTED_SAMPLES, 1))
-    audio = normalize_audio(audio)
-    spectrogram = audio_ops.audio_spectrogram(
-        audio,
-        window_size=WINDOW_SIZE,
-        stride=STEP_SIZE,
-        magnitude_squared=True,
-    ).numpy()
-    spectrogram = tf.nn.pool(
-        input=tf.expand_dims(spectrogram, -1),
-        window_shape=[1, POOLING_SIZE],
-        strides=[1, POOLING_SIZE],
-        pooling_type="AVG",
-        padding="SAME",
-    )
-    spectrogram = tf.squeeze(spectrogram, axis=0)
-    spectrogram = np.log10(spectrogram + 1e-6)
-    return np.asarray(spectrogram, dtype=np.float32)
+    audio = np.asarray(audio).reshape(-1)
+    if audio.shape[0] != EXPECTED_SAMPLES:
+        raise ValueError(f"expected {EXPECTED_SAMPLES} samples, got {audio.shape[0]}")
+    return firmware_get_spectrogram(audio)
 
 
 def split_counts(total):

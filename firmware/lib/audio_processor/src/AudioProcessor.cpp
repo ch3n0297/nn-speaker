@@ -101,7 +101,7 @@ void AudioProcessor::get_spectrogram(RingBufferAccessor *reader, float *output_s
         reader->moveToNextSample();
     }
     // extract windows of samples moving forward by step size each time and compute the spectrum of the window
-    for (int window_start = startIndex; window_start < startIndex + 16000 - m_window_size; window_start += m_step_size)
+    for (int window_start = startIndex; window_start <= startIndex + 16000 - m_window_size; window_start += m_step_size)
     {
         // move the reader to the start of the window
         reader->setIndex(window_start);
