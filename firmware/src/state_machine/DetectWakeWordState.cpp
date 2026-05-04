@@ -13,7 +13,7 @@
 #define AUDIO_LENGTH 16000
 #define REQUIRED_CONSECUTIVE_WAKE_DETECTIONS 2
 #define WAKE_DETECTION_COOLDOWN_MS 1200
-#define MIN_WAKE_AUDIO_AVG_ABS 70.0f
+#define MIN_WAKE_AUDIO_AVG_ABS 100.0f
 
 DetectWakeWordState::DetectWakeWordState(I2SSampler *sample_provider, IndicatorLight *indicator_light)
 {
