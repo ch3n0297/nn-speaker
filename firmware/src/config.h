@@ -2,8 +2,13 @@
 // Put local credentials in secrets.h. Do not commit that file.
 #if __has_include("secrets.h")
 #include "secrets.h"
-#else
+#endif
+
+#ifndef WIFI_SSID
 #define WIFI_SSID "<<YOUR SSID>>"
+#endif
+
+#ifndef WIFI_PSWD
 #define WIFI_PSWD "<<YOUR PASSWORD>>"
 #endif
 
@@ -28,7 +33,9 @@
 #define I2S_SPEAKER_SERIAL_DATA GPIO_NUM_27
 
 // command recognition settings
-#define COMMAND_RECOGNITION_ACCESS_KEY "P5QMUSMFV6IRRSTABXFQ7UIXPFRMC4L5"
+#ifndef COMMAND_RECOGNITION_ACCESS_KEY
+#define COMMAND_RECOGNITION_ACCESS_KEY "<<YOUR WIT.AI SERVER ACCESS TOKEN>>"
+#endif
 
 // wake word settings
 #define WAKE_WORD_NAME "wow"
