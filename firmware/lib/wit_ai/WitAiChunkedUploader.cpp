@@ -1,6 +1,8 @@
 #include "WitAiChunkedUploader.h"
 #include "WiFiClientSecure.h"
 #include <ArduinoJson.h>
+#include <Arduino.h>
+#include <algorithm>
 
 WitAiChunkedUploader::WitAiChunkedUploader(const char *access_key)
 {
@@ -107,6 +109,21 @@ Intent WitAiChunkedUploader::getResults()
             .trait_value = (trait_value ? trait_value : ""),
             .trait_confidence = trait_confidence};
     }
+    Serial.println("Wit.ai non-200 response body:");
+    int bytes_to_print = content_length > 0 ? std::min(content_length, 512) : 512;
+    unsigned long response_deadline = millis() + 3000;
+    while (bytes_to_print > 0 && m_wifi_client->connected() && millis() < response_deadline)
+    {
+        if (!m_wifi_client->available())
+        {
+            delay(10);
+            continue;
+        }
+        char c = m_wifi_client->read();
+        Serial.print(c);
+        bytes_to_print--;
+    }
+    Serial.println();
     return Intent{};
 }
 

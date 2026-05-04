@@ -25,6 +25,10 @@ private:
 
     WitAiChunkedUploader *m_speech_recogniser;
     bool m_connection_ready;
+    int m_recording_sample_count;
+    int16_t m_recording_sample_min;
+    int16_t m_recording_sample_max;
+    int64_t m_recording_sample_sum_abs;
 
 public:
     RecogniseCommandState(I2SSampler *sample_provider, IndicatorLight *indicator_light, Speaker *speaker, IntentProcessor *intent_processor);
