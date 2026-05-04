@@ -16,7 +16,7 @@
 #define STEP_SIZE 160
 #define POOLING_SIZE 6
 #define AUDIO_LENGTH 16000
-#define DEMO_LED_HOLD_AFTER_RECOGNITION_MS 5000
+#define COMMAND_RECORDING_DURATION_MS 3000
 
 RecogniseCommandState::RecogniseCommandState(I2SSampler *sample_provider, IndicatorLight *indicator_light, Speaker *speaker, IntentProcessor *intent_processor)
 {
@@ -63,10 +63,12 @@ void RecogniseCommandState::enterState()
     }
 
     m_connection_ready = true;
-    // indicate that we are now recording audio
-    m_indicator_light->setState(ON);
     Serial.println("Wake confirmed; playing ready ping and recording command");
     m_speaker->playReady();
+    m_last_audio_position = m_sample_provider->getCurrentWritePosition();
+    m_start_time = millis();
+    m_elapsed_time = 0;
+    m_indicator_light->setState(PULSING);
     Serial.println("Ready for action");
 
     free_ram = esp_get_free_heap_size();
@@ -86,8 +88,7 @@ bool RecogniseCommandState::run()
     }
     if (m_last_audio_position == -1)
     {
-        // set to 1 seconds in the past the allow for the really slow connection time
-        m_last_audio_position = m_sample_provider->getCurrentWritePosition() - 16000;
+        m_last_audio_position = m_sample_provider->getCurrentWritePosition();
     }
     // how many samples have been captured since we last ran
     int audio_position = m_sample_provider->getCurrentWritePosition();
@@ -122,14 +123,15 @@ bool RecogniseCommandState::run()
         m_speech_recogniser->finishChunk();
         delete (reader);
 
-        // has 3 seconds passed?
+        // has the command recording window passed?
         unsigned long current_time = millis();
         m_elapsed_time += current_time - m_start_time;
         m_start_time = current_time;
-        if (m_elapsed_time > 3000)
+        if (m_elapsed_time > COMMAND_RECORDING_DURATION_MS)
         {
             // all done, move to next state
-            Serial.println("3 seconds has elapsed - finishing recognition request");
+            m_indicator_light->setState(OFF);
+            Serial.println("Command recording window elapsed - finishing recognition request");
             float recording_mean_abs = m_recording_sample_count > 0
                                            ? m_recording_sample_sum_abs / float(m_recording_sample_count)
                                            : 0.0f;
@@ -164,11 +166,6 @@ bool RecogniseCommandState::run()
 
 void RecogniseCommandState::exitState()
 {
-    if (m_connection_ready && DEMO_LED_HOLD_AFTER_RECOGNITION_MS > 0)
-    {
-        Serial.printf("Holding LED on for demo: %dms\n", DEMO_LED_HOLD_AFTER_RECOGNITION_MS);
-        vTaskDelay(pdMS_TO_TICKS(DEMO_LED_HOLD_AFTER_RECOGNITION_MS));
-    }
     // Always leave recognition with the LED off, even on early failure paths.
     m_indicator_light->setState(OFF);
     // clean up the speech recognizer client as it takes up a lot of RAM
