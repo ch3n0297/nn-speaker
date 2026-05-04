@@ -100,6 +100,12 @@ void AudioProcessor::get_spectrogram(RingBufferAccessor *reader, float *output_s
         max = std::max(max, fabsf(((float)reader->getCurrentSample()) - mean));
         reader->moveToNextSample();
     }
+    if (max < 1.0f)
+    {
+        int window_count = ((m_audio_length - m_window_size) / m_step_size) + 1;
+        std::fill(output_spectrogram, output_spectrogram + window_count * m_pooled_energy_size, 0.0f);
+        return;
+    }
     // extract windows of samples moving forward by step size each time and compute the spectrum of the window
     for (int window_start = startIndex; window_start <= startIndex + 16000 - m_window_size; window_start += m_step_size)
     {

@@ -5,8 +5,17 @@
 WitAiChunkedUploader::WitAiChunkedUploader(const char *access_key)
 {
     m_wifi_client = new WiFiClientSecure();
+    if (!m_wifi_client)
+    {
+        Serial.println("Failed to allocate WiFiClientSecure");
+        return;
+    }
     m_wifi_client->setInsecure();
-    m_wifi_client->connect("api.wit.ai", 443);
+    if (!m_wifi_client->connect("api.wit.ai", 443))
+    {
+        Serial.println("Failed to connect to api.wit.ai");
+        return;
+    }
     char authorization_header[100];
     snprintf(authorization_header, 100, "authorization: Bearer %s", access_key);
     m_wifi_client->println("POST /speech?v=20200927 HTTP/1.1");
@@ -19,7 +28,7 @@ WitAiChunkedUploader::WitAiChunkedUploader(const char *access_key)
 
 bool WitAiChunkedUploader::connected()
 {
-    return m_wifi_client->connected();
+    return m_wifi_client && m_wifi_client->connected();
 }
 
 void WitAiChunkedUploader::startChunk(int size_in_bytes)
@@ -103,5 +112,9 @@ Intent WitAiChunkedUploader::getResults()
 
 WitAiChunkedUploader::~WitAiChunkedUploader()
 {
+    if (m_wifi_client)
+    {
+        m_wifi_client->stop();
+    }
     delete m_wifi_client;
 }

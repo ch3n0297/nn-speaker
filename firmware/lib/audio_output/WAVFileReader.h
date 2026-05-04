@@ -9,6 +9,8 @@ class WAVFileReader : public SampleSource
 {
 private:
     int m_num_channels;
+    int m_data_bytes;
+    int m_bytes_read;
     bool m_repeat;
     File m_file;
 

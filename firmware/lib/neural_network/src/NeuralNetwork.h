@@ -29,6 +29,7 @@ private:
 public:
     NeuralNetwork();
     ~NeuralNetwork();
+    bool isReady() const;
     float *getInputBuffer();
     float predict();
 };

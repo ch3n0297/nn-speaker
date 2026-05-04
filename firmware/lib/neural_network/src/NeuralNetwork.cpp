@@ -5,9 +5,10 @@
 #include "tensorflow/lite/micro/micro_interpreter.h"
 #include "tensorflow/lite/schema/schema_generated.h"
 #include "tensorflow/lite/version.h"
+#include <esp_heap_caps.h>
 
 // approximate working size of our model
-const int kArenaSize = 80000;
+const int kArenaSize = 52000;
 
 NeuralNetwork::NeuralNetwork()
 {
@@ -20,10 +21,26 @@ NeuralNetwork::NeuralNetwork()
     m_tensor_arena = nullptr;
     m_tensor_arena_alloc = nullptr;
 
-    m_tensor_arena_alloc = (uint8_t *)malloc(kArenaSize + 16);
+    m_tensor_arena_alloc = (uint8_t *)heap_caps_malloc(kArenaSize + 16, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (m_tensor_arena_alloc)
+    {
+        TF_LITE_REPORT_ERROR(m_error_reporter, "Allocated tensor arena in PSRAM");
+    }
+    else
+    {
+        m_tensor_arena_alloc = (uint8_t *)heap_caps_malloc(kArenaSize + 16, MALLOC_CAP_8BIT);
+        if (m_tensor_arena_alloc)
+        {
+            TF_LITE_REPORT_ERROR(m_error_reporter, "Allocated tensor arena in internal heap");
+        }
+    }
     if (!m_tensor_arena_alloc)
     {
-        TF_LITE_REPORT_ERROR(m_error_reporter, "Could not allocate arena");
+        TF_LITE_REPORT_ERROR(m_error_reporter,
+                             "Could not allocate arena %d bytes; largest internal=%d, largest psram=%d",
+                             kArenaSize + 16,
+                             heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+                             heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
         return;
     }
     uintptr_t arena_address = reinterpret_cast<uintptr_t>(m_tensor_arena_alloc);
@@ -74,8 +91,13 @@ NeuralNetwork::~NeuralNetwork()
 {
     delete m_interpreter;
     delete m_resolver;
-    free(m_tensor_arena_alloc);
+    heap_caps_free(m_tensor_arena_alloc);
     delete m_error_reporter;
+}
+
+bool NeuralNetwork::isReady() const
+{
+    return m_interpreter && input && output;
 }
 
 float *NeuralNetwork::getInputBuffer()

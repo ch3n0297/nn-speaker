@@ -24,6 +24,7 @@ private:
     IntentProcessor *m_intent_processor;
 
     WitAiChunkedUploader *m_speech_recogniser;
+    bool m_connection_ready;
 
 public:
     RecogniseCommandState(I2SSampler *sample_provider, IndicatorLight *indicator_light, Speaker *speaker, IntentProcessor *intent_processor);

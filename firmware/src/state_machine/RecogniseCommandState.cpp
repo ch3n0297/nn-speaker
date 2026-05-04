@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
+#include <WiFi.h>
 #include "I2SSampler.h"
 #include "RingBuffer.h"
 #include "RecogniseCommandState.h"
@@ -23,23 +24,39 @@ RecogniseCommandState::RecogniseCommandState(I2SSampler *sample_provider, Indica
     m_speaker = speaker;
     m_intent_processor = intent_processor;
     m_speech_recogniser = NULL;
+    m_connection_ready = false;
 }
 void RecogniseCommandState::enterState()
 {
-    // indicate that we are now recording audio
-    m_indicator_light->setState(ON);
-    m_speaker->playReady();
-
     // stash the start time - we will limit ourselves to 5 seconds of data
     m_start_time = millis();
     m_elapsed_time = 0;
     m_last_audio_position = -1;
+    m_connection_ready = false;
 
     uint32_t free_ram = esp_get_free_heap_size();
     Serial.printf("Free ram before connection %d\n", free_ram);
 
-    m_speech_recogniser = new WitAiChunkedUploader(COMMAND_RECOGNITION_ACCESS_KEY);
+    if (WiFi.status() != WL_CONNECTED)
+    {
+        Serial.println("Wake detected, but WiFi is not connected; skipping ready ping and command recognition");
+        return;
+    }
 
+    m_speech_recogniser = new WitAiChunkedUploader(COMMAND_RECOGNITION_ACCESS_KEY);
+    if (!m_speech_recogniser || !m_speech_recogniser->connected())
+    {
+        Serial.println("Wake detected, but Wit.ai connection failed; skipping ready ping");
+        delete m_speech_recogniser;
+        m_speech_recogniser = NULL;
+        return;
+    }
+
+    m_connection_ready = true;
+    // indicate that we are now recording audio
+    m_indicator_light->setState(ON);
+    Serial.println("Wake confirmed; playing ready ping and recording command");
+    m_speaker->playReady();
     Serial.println("Ready for action");
 
     free_ram = esp_get_free_heap_size();
@@ -47,6 +64,10 @@ void RecogniseCommandState::enterState()
 }
 bool RecogniseCommandState::run()
 {
+    if (!m_connection_ready)
+    {
+        return true;
+    }
     if (!m_speech_recogniser || !m_speech_recogniser->connected())
     {
         // no http client - something went wrong somewhere move to the next state as there's nothing for us to do
@@ -122,6 +143,7 @@ void RecogniseCommandState::exitState()
     // clean up the speech recognizer client as it takes up a lot of RAM
     delete m_speech_recogniser;
     m_speech_recogniser = NULL;
+    m_connection_ready = false;
     uint32_t free_ram = esp_get_free_heap_size();
     Serial.printf("Free ram after request %d\n", free_ram);
 }

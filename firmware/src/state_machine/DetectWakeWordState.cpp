@@ -11,6 +11,9 @@
 #define STEP_SIZE 160
 #define POOLING_SIZE 6
 #define AUDIO_LENGTH 16000
+#define REQUIRED_CONSECUTIVE_WAKE_DETECTIONS 2
+#define WAKE_DETECTION_COOLDOWN_MS 1200
+#define MIN_WAKE_AUDIO_AVG_ABS 300.0f
 
 DetectWakeWordState::DetectWakeWordState(I2SSampler *sample_provider, IndicatorLight *indicator_light)
 {
@@ -20,20 +23,46 @@ DetectWakeWordState::DetectWakeWordState(I2SSampler *sample_provider, IndicatorL
     // some stats on performance
     m_average_detect_time = 0;
     m_number_of_runs = 0;
+    m_ignore_audio_until_ms = 0;
+    m_nn = NULL;
+    m_audio_processor = NULL;
 }
 void DetectWakeWordState::enterState()
 {
     // Create our neural network
     m_nn = new NeuralNetwork();
-    Serial.println("Created Neral Net");
+    if (!m_nn || !m_nn->isReady())
+    {
+        Serial.println("Wake neural net is not ready");
+    }
+    else
+    {
+        Serial.println("Created Neural Net");
+    }
     // create our audio processor
     m_audio_processor = new AudioProcessor(AUDIO_LENGTH, WINDOW_SIZE, STEP_SIZE, POOLING_SIZE);
     Serial.println("Created audio processor");
 
     m_number_of_detections = 0;
+    m_ignore_audio_until_ms = millis() + WAKE_DETECTION_COOLDOWN_MS;
+    Serial.printf("Wake detector armed; ignoring audio for %dms\n", WAKE_DETECTION_COOLDOWN_MS);
 }
 bool DetectWakeWordState::run()
 {
+    if (millis() < m_ignore_audio_until_ms)
+    {
+        return false;
+    }
+    if (!m_nn || !m_nn->isReady() || !m_audio_processor)
+    {
+        if (m_number_of_runs % 20 == 0)
+        {
+            Serial.println("Wake detector unavailable; model or audio processor is not ready");
+        }
+        m_number_of_runs++;
+        return false;
+    }
+
     // time how long this takes for stats
     long start = millis();
     // get access to the samples that have been read in
@@ -58,6 +87,22 @@ bool DetectWakeWordState::run()
         reader->moveToNextSample();
     }
     reader->rewind(AUDIO_LENGTH);
+    float sample_mean_abs = sample_sum_abs / float(AUDIO_LENGTH);
+    if (sample_mean_abs < MIN_WAKE_AUDIO_AVG_ABS)
+    {
+        if (m_number_of_runs % 20 == 0)
+        {
+            Serial.printf("Wake audio too quiet: min=%d max=%d avg_abs=%.1f min_required=%.1f\n",
+                          sample_min,
+                          sample_max,
+                          sample_mean_abs,
+                          MIN_WAKE_AUDIO_AVG_ABS);
+        }
+        m_number_of_detections = 0;
+        delete reader;
+        m_number_of_runs++;
+        return false;
+    }
     // get hold of the input buffer for the neural network so we can feed it data
     float *input_buffer = m_nn->getInputBuffer();
     if (!input_buffer)
@@ -90,7 +135,6 @@ bool DetectWakeWordState::run()
     }
     else if (m_number_of_runs % 20 == 0)
     {
-        float sample_mean_abs = sample_sum_abs / float(AUDIO_LENGTH);
         Serial.printf("Audio stats min=%d max=%d avg_abs=%.1f spec_abs=%.3f\n",
                       sample_min, sample_max, sample_mean_abs, spectrogram_mean_abs);
         Serial.printf("Wake score %.2f (threshold %.2f)\n", output, WAKE_WORD_THRESHOLD);
@@ -99,7 +143,16 @@ bool DetectWakeWordState::run()
     if (output > WAKE_WORD_THRESHOLD)
     {
         m_number_of_detections++;
-        if (m_number_of_detections > 1)
+        Serial.printf("Wake candidate %d/%d: score=%.2f threshold=%.2f min=%d max=%d avg_abs=%.1f spec_abs=%.3f\n",
+                      m_number_of_detections,
+                      REQUIRED_CONSECUTIVE_WAKE_DETECTIONS,
+                      output,
+                      WAKE_WORD_THRESHOLD,
+                      sample_min,
+                      sample_max,
+                      sample_mean_abs,
+                      spectrogram_mean_abs);
+        if (m_number_of_detections >= REQUIRED_CONSECUTIVE_WAKE_DETECTIONS)
         {
             m_number_of_detections = 0;
             m_indicator_light->setState(ON);
@@ -107,6 +160,11 @@ bool DetectWakeWordState::run()
             Serial.printf("Wake word '%s' detected (P=%.2f)\n", WAKE_WORD_NAME, output);
             return true;
         }
+    }
+    else if (m_number_of_detections > 0)
+    {
+        Serial.printf("Wake candidate reset: score %.2f below threshold %.2f\n", output, WAKE_WORD_THRESHOLD);
+        m_number_of_detections = 0;
     }
     // nothing detected stay in the current state
     return false;

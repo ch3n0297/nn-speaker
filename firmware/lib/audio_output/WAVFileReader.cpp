@@ -27,10 +27,24 @@ typedef struct
 
 WAVFileReader::WAVFileReader(const char *file_name, bool repeat)
 {
+    m_num_channels = 1;
+    m_data_bytes = 0;
+    m_bytes_read = 0;
+    m_repeat = repeat;
+
     m_file = SPIFFS.open(file_name, "r");
+    if (!m_file)
+    {
+        Serial.printf("ERROR: failed to open WAV file %s\n", file_name);
+        return;
+    }
     // read the WAV header
-    wav_header_t wav_header;
-    m_file.read((uint8_t *)&wav_header, sizeof(wav_header_t));
+    wav_header_t wav_header = {};
+    if (m_file.read((uint8_t *)&wav_header, sizeof(wav_header_t)) != sizeof(wav_header_t))
+    {
+        Serial.printf("ERROR: failed to read WAV header from %s\n", file_name);
+        return;
+    }
     // sanity check the bit depth
     if (wav_header.bit_depth != 16)
     {
@@ -45,7 +59,7 @@ WAVFileReader::WAVFileReader(const char *file_name, bool repeat)
                   wav_header.fmt_chunk_size, wav_header.audio_format, wav_header.num_channels, wav_header.sample_rate, wav_header.sample_alignment, wav_header.bit_depth, wav_header.data_bytes);
 
     m_num_channels = wav_header.num_channels;
-    m_repeat = repeat;
+    m_data_bytes = wav_header.data_bytes;
 }
 
 WAVFileReader::~WAVFileReader()
@@ -57,6 +71,7 @@ void WAVFileReader::reset()
 {
     // seek to the start of the wav data
     m_file.seek(44);
+    m_bytes_read = 0;
 }
 
 int WAVFileReader::getFrames(Frame_t *frames, int number_frames)
@@ -64,7 +79,7 @@ int WAVFileReader::getFrames(Frame_t *frames, int number_frames)
     // fill the buffer with data from the file wrapping around if necessary
     for (int i = 0; i < number_frames; i++)
     {
-        if (m_file.available() == 0)
+        if (m_bytes_read >= m_data_bytes || m_file.available() == 0)
         {
             if (m_repeat)
             {
@@ -78,7 +93,11 @@ int WAVFileReader::getFrames(Frame_t *frames, int number_frames)
             }
         }
         // read in the next sample to the left channel
-        m_file.read((uint8_t *)(&frames[i].left), sizeof(int16_t));
+        if (m_file.read((uint8_t *)(&frames[i].left), sizeof(int16_t)) != sizeof(int16_t))
+        {
+            return i;
+        }
+        m_bytes_read += sizeof(int16_t);
         // if we only have one channel duplicate the sample for the right channel
         if (m_num_channels == 1)
         {
@@ -87,7 +106,11 @@ int WAVFileReader::getFrames(Frame_t *frames, int number_frames)
         else
         {
             // otherwise read in the right channel sample
-            m_file.read((uint8_t *)(&frames[i].right), sizeof(int16_t));
+            if (m_file.read((uint8_t *)(&frames[i].right), sizeof(int16_t)) != sizeof(int16_t))
+            {
+                return i;
+            }
+            m_bytes_read += sizeof(int16_t);
         }
     }
     return number_frames;
@@ -95,5 +118,5 @@ int WAVFileReader::getFrames(Frame_t *frames, int number_frames)
 
 bool WAVFileReader::available()
 {
-    return m_file.available() || m_repeat;
+    return m_repeat || (m_file.available() && m_bytes_read < m_data_bytes);
 }

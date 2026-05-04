@@ -26,7 +26,6 @@ void i2sReaderTask(void *param)
         {
             if (1)//(evt.type == I2S_EVENT_RX_DONE)
             {
-                Serial.println("RX start");
                 size_t bytesRead = 0;
                 do
                 {

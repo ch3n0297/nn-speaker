@@ -31,18 +31,21 @@ Speaker::~Speaker()
 
 void Speaker::playOK()
 {
+    Serial.println("Speaker: play OK");
     m_ok->reset();
     m_i2s_output->setSampleGenerator(m_ok);
 }
 
 void Speaker::playReady()
 {
+    Serial.println("Speaker: play ready ping");
     m_ready_ping->reset();
     m_i2s_output->setSampleGenerator(m_ready_ping);
 }
 
 void Speaker::playCantDo()
 {
+    Serial.println("Speaker: play cantdo");
     m_cantdo->reset();
     m_i2s_output->setSampleGenerator(m_cantdo);
 }
@@ -50,11 +53,14 @@ void Speaker::playCantDo()
 void Speaker::playRandomJoke()
 {
     int joke = random(5);
+    Serial.printf("Speaker: play joke%d\n", joke);
+    m_jokes[joke]->reset();
     m_i2s_output->setSampleGenerator(m_jokes[joke]);
 }
 
 void Speaker::playLife()
 {
+    Serial.println("Speaker: play life");
     m_life->reset();
     m_i2s_output->setSampleGenerator(m_life);
 }

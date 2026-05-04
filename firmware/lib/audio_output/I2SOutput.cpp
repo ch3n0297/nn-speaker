@@ -25,7 +25,6 @@ void i2sWriterTask(void *param)
         {
             if (evt.type == I2S_EVENT_TX_DONE)
             {
-                Serial.println("TX start");
                 size_t bytesWritten = 0;
                 do
                 {
@@ -37,10 +36,15 @@ void i2sWriterTask(void *param)
                             int frames_available = output->m_sample_generator->getFrames(frames, NUM_FRAMES_TO_SEND);
                             // how maby bytes do we now have to send
                             availableBytes = frames_available * sizeof(uint32_t);
+                            if (frames_available == 0)
+                            {
+                                output->m_sample_generator = NULL;
+                            }
                         }
-                        else
+                        if (availableBytes == 0)
                         {
                             // no sample generator available - just send silence
+                            output->m_sample_generator = NULL;
                             for (int i = 0; i < NUM_FRAMES_TO_SEND; i++)
                             {
                                 frames[i].left = frames[i].right = 0;

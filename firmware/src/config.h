@@ -1,6 +1,11 @@
 // WiFi credentials
+// Put local credentials in secrets.h. Do not commit that file.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
 #define WIFI_SSID "<<YOUR SSID>>"
-#define WIFI_PSWD "<<YOUR PASSOWRD>>"
+#define WIFI_PSWD "<<YOUR PASSWORD>>"
+#endif
 
 // are you using an I2S microphone - comment this out if you want to use an analog mic and ADC input
 #define USE_I2S_MIC_INPUT

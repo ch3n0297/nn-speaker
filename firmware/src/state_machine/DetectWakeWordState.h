@@ -18,6 +18,7 @@ private:
     float m_average_detect_time;
     int m_number_of_detections;
     int m_number_of_runs;
+    unsigned long m_ignore_audio_until_ms;
 
 public:
     DetectWakeWordState(I2SSampler *sample_provider, IndicatorLight *indicator_light);
