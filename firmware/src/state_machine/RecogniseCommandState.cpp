@@ -16,6 +16,7 @@
 #define STEP_SIZE 160
 #define POOLING_SIZE 6
 #define AUDIO_LENGTH 16000
+#define DEMO_LED_HOLD_AFTER_RECOGNITION_MS 5000
 
 RecogniseCommandState::RecogniseCommandState(I2SSampler *sample_provider, IndicatorLight *indicator_light, Speaker *speaker, IntentProcessor *intent_processor)
 {
@@ -163,6 +164,11 @@ bool RecogniseCommandState::run()
 
 void RecogniseCommandState::exitState()
 {
+    if (m_connection_ready && DEMO_LED_HOLD_AFTER_RECOGNITION_MS > 0)
+    {
+        Serial.printf("Holding LED on for demo: %dms\n", DEMO_LED_HOLD_AFTER_RECOGNITION_MS);
+        vTaskDelay(pdMS_TO_TICKS(DEMO_LED_HOLD_AFTER_RECOGNITION_MS));
+    }
     // Always leave recognition with the LED off, even on early failure paths.
     m_indicator_light->setState(OFF);
     // clean up the speech recognizer client as it takes up a lot of RAM
